@@ -14,14 +14,16 @@ What it does:
 
 ## Deploying
 
-**Vercel (planned host).** The root `vercel.json` points Vercel's output
-directory at this folder, so importing the repo with the default "Other"
-framework preset serves the placeholder as-is. Delete that file when the
-Next.js app lands at the repo root. Alternatively, leave `vercel.json` out
-and set the project's Root Directory to `placeholder` in the Vercel dashboard.
+This page is no longer live: the root `vercel.json` now points Vercel at the
+Next.js game. To park the domain again, change `vercel.json` back to
 
-**Anything else.** Any static host works: upload `index.html` to Netlify,
-Cloudflare Pages, GitHub Pages, or an S3 bucket.
+```json
+{ "framework": null, "buildCommand": null, "outputDirectory": "placeholder" }
+```
+
+or set the project's Root Directory to `placeholder` in the Vercel dashboard.
+Any static host also works: upload `index.html` to Netlify, Cloudflare Pages,
+GitHub Pages, or an S3 bucket.
 
 ## Editing the messages
 

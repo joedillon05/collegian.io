@@ -20,10 +20,14 @@ npm run build
 
 ## Deploying
 
-[placeholder/](placeholder/) holds a static "coming soon" page for the
-domain, and the root `vercel.json` makes Vercel serve it as-is with no build.
-When the game is ready to go live, delete `vercel.json` and Vercel will
-detect the Next.js app at the repo root.
+The site is hosted on Vercel. The root `vercel.json` pins the Next.js
+framework preset, so every push to the production branch runs `next build`
+and deploys the game; pushes to other branches get preview deployments.
+There are no environment variables or server-side services to configure.
+
+[placeholder/](placeholder/) is the static "coming soon" page that was
+served on the domain before launch. It is no longer deployed, but it is kept
+around in case the site ever needs to be parked again (see its README).
 
 ## Layout
 
@@ -36,4 +40,4 @@ detect the Next.js app at the repo root.
 - `src/data/schools.ts`, `src/data/athletes.ts` — datasets
 - `data/`, `scripts/` — curation CSV, Wikidata import, candidate matcher, pool builder
 - `src/components/` — Home, Game, Results, modals
-- `placeholder/` — static coming-soon page currently deployed
+- `placeholder/` — static coming-soon page served before launch (not deployed)
