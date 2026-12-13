@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ATHLETES } from "@/data/athletes";
 import { dailyPuzzle, etDateString, practicePuzzle, puzzleNumberFor } from "@/lib/daily";
 import { createGame, reduce, type GameAction, type GameState } from "@/lib/engine";
 import { gradeForGame, gpaOf } from "@/lib/grading";
 import { CLASSIC_MODE_ID, MODES, MODE_BY_ID, MIN_POOL, isClassic, modeStatus, type ModeDef } from "@/lib/modes";
 import { setSoundEnabled } from "@/lib/sfx";
+import { trackEvent } from "@/lib/analytics";
+import { STAGES } from "@/lib/stages";
 import {
   currentStreak, loadDaily, loadHistory, loadSettings, recordHistory, saveDaily, saveSettings,
   type HistoryEntry, type Settings,
@@ -104,6 +106,22 @@ export default function Home() {
     refreshMarks(game.puzzle.dateET);
   }, [game, history, refreshMarks]);
 
+  // Count each finished game once. Restored finished dailies (page reloads)
+  // already counted, so they are marked before they can fire.
+  const trackedFinish = useRef<GameState | null>(null);
+  useEffect(() => {
+    if (!game || game.phase !== "finished" || trackedFinish.current === game) return;
+    trackedFinish.current = game;
+    if (game.finishedAt === undefined || Date.now() - game.finishedAt > 10_000) return;
+    trackEvent("game_finish", {
+      mode: game.puzzle.mode,
+      kind: game.puzzle.kind,
+      grade: gradeForGame(game).letter,
+      stage: STAGES[game.stage].name,
+      correct: game.correct,
+    });
+  }, [game]);
+
   const dispatch = useCallback((a: GameAction) => setGame((s) => (s ? reduce(s, a) : s)), []);
 
   function selectMode(id: string) {
@@ -116,11 +134,13 @@ export default function Home() {
     } catch { /* ignore */ }
   }
   function startDaily() {
+    trackEvent("game_start", { mode: mode.id, kind: "daily" });
     setGame(createGame(dailyPuzzle(ATHLETES, dateET, mode), Date.now()));
     setView("play");
     setMarks((m) => ({ ...m, [mode.id]: "playing" }));
   }
   function startPractice(forMode: ModeDef = mode) {
+    trackEvent("game_start", { mode: forMode.id, kind: "practice" });
     setGame(createGame(practicePuzzle(ATHLETES, forMode), Date.now()));
     setView("play");
   }
