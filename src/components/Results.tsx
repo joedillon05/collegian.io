@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type GameState, orderedResults, maxPointsFor, ITEMS_PER_GAME } from "@/lib/engine";
 import { STAGES } from "@/lib/stages";
 import { gradeForGame, formatGpa } from "@/lib/grading";
@@ -9,6 +9,8 @@ import { schoolName } from "@/data/schools";
 import { msUntilNextPuzzle } from "@/lib/daily";
 import SceneLayer from "./SceneLayer";
 import { isClassic, levelName, type ModeDef } from "@/lib/modes";
+import { cardDataFor, cardFileName, cardPath } from "@/lib/card";
+import { trackEvent } from "@/lib/analytics";
 
 interface Props {
   state: GameState;
@@ -35,6 +37,30 @@ export default function Results({ state, mode, gpa, streak, onPractice, onHome, 
   const [copied, setCopied] = useState(false);
   const [countdown, setCountdown] = useState(() => msUntilNextPuzzle());
   const [revealed, setRevealed] = useState(false);
+  const [cardState, setCardState] = useState<"idle" | "working" | "saved">("idle");
+  const cardData = cardDataFor(state, grade.letter, isDaily ? streak : null);
+  const cardUrl = cardPath(cardData);
+  const cardFile = useRef<File | null>(null);
+
+  // Phones can only hand an image to the share sheet (Instagram, Snapchat,
+  // Messages) while the tap is still "fresh", so fetch the card ahead of time.
+  useEffect(() => {
+    if (!canShareFiles()) return;
+    let cancelled = false;
+    fetch(cardUrl)
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => {
+        if (!cancelled) cardFile.current = new File([b], cardFileName(cardData), { type: "image/png" });
+      })
+      .catch(() => {
+        /* the button falls back to opening the image */
+      });
+    return () => {
+      cancelled = true;
+    };
+    // cardUrl captures every field of cardData
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardUrl]);
 
   useEffect(() => {
     const t = setTimeout(() => setRevealed(true), 250);
@@ -46,7 +72,39 @@ export default function Results({ state, mode, gpa, streak, onPractice, onHome, 
     return () => clearInterval(id);
   }, [isDaily]);
 
+  async function shareCard() {
+    trackEvent("share_card", { mode: state.puzzle.mode, kind: state.puzzle.kind });
+    const nav = navigator;
+    const file = cardFile.current;
+    try {
+      if (file && nav.canShare?.({ files: [file] })) {
+        await nav.share({ files: [file] });
+        return;
+      }
+      // Desktop (or the prefetch failed): save the PNG.
+      setCardState("working");
+      const res = await fetch(cardUrl);
+      if (!res.ok) throw new Error(String(res.status));
+      const blob = await res.blob();
+      const href = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = cardFileName(cardData);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(href), 10_000);
+      setCardState("saved");
+      setTimeout(() => setCardState("idle"), 1800);
+    } catch (err) {
+      setCardState("idle");
+      // AbortError means the player closed the share sheet; anything else, show the image.
+      if (!(err instanceof DOMException && err.name === "AbortError")) window.open(cardUrl, "_blank", "noopener");
+    }
+  }
+
   async function share() {
+    trackEvent("share_text", { mode: state.puzzle.mode, kind: state.puzzle.kind });
     const text = shareText(state, grade.letter);
     const nav = typeof navigator !== "undefined" ? navigator : null;
     try {
@@ -104,6 +162,9 @@ export default function Results({ state, mode, gpa, streak, onPractice, onHome, 
             <button className="px-btn" onClick={share}>
               {copied ? "COPIED!" : "SHARE"}
             </button>
+            <button className="px-btn" onClick={shareCard} disabled={cardState === "working"}>
+              {cardState === "working" ? "DRAWING…" : cardState === "saved" ? "SAVED!" : "STORY CARD"}
+            </button>
             <button className="px-btn px-btn-secondary" onClick={onPractice}>
               {isDaily ? "PRACTICE" : "NEW SET"}
             </button>
@@ -153,6 +214,16 @@ export default function Results({ state, mode, gpa, streak, onPractice, onHome, 
       </div>
     </div>
   );
+}
+
+function canShareFiles(): boolean {
+  if (typeof navigator === "undefined" || typeof File === "undefined" || !navigator.canShare) return false;
+  if (!/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) return false;
+  try {
+    return navigator.canShare({ files: [new File([""], "x.png", { type: "image/png" })] });
+  } catch {
+    return false;
+  }
 }
 
 function Big({ label, value, sub, accent }: { label: string; value: string; sub?: string; accent?: boolean }) {
