@@ -17,7 +17,8 @@ import Game from "./Game";
 import Results from "./Results";
 import HowToPlay from "./HowToPlay";
 import StatsModal from "./StatsModal";
-import SceneLayer from "./SceneLayer";
+import Scene from "./Scene";
+import { duskScene } from "@/lib/pixelart";
 
 type View = "home" | "play";
 type ModalKind = "help" | "stats" | null;
@@ -161,7 +162,6 @@ export default function Home() {
 
   const gpa = gpaOf(history.map((h) => h.gpa));
   const streak = dateET ? currentStreak(history, dateET) : 0;
-  const todaysEntry = history.find((h) => h.dateET === dateET && h.mode === modeId);
 
   const modals = (
     <>
@@ -172,7 +172,7 @@ export default function Home() {
 
   if (!mounted) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#0b0b14]">
+      <div className="flex min-h-dvh items-center justify-center bg-[#241c45]">
         <p className="font-pixel text-xs text-[#ffd23f]">LOADING…</p>
       </div>
     );
@@ -219,89 +219,98 @@ export default function Home() {
   const available = status?.available ?? false;
 
   return (
-    <div className="relative min-h-dvh overflow-hidden">
-      <SceneLayer stage={todaysEntry?.stage ?? 0} dim={0.25} />
-      <main className="relative z-10 mx-auto flex min-h-dvh w-full max-w-xl flex-col items-center justify-center gap-4 px-4 py-8">
-        <div className="px-panel w-full px-4 py-5 text-center sm:px-5 sm:py-6">
-          <div className="font-pixel text-[9px] text-[#6c6a62]">DAILY · PUZZLE #{number} · {dateET}</div>
-          <h1 className="mt-3 font-pixel text-2xl leading-tight text-[#15152a] sm:text-4xl">
-            COLLEGIAN<span className="text-[#e63946]">.IO</span>
+    <div className="relative min-h-dvh overflow-hidden bg-[#1c1530]">
+      {/* Phones: the sky is a band across the top and the panel sits on the lot below it.
+          Wider screens: the sky fills the page and the panel sits to the left of the sun. */}
+      <div className="absolute inset-x-0 top-0 h-[46svh] min-h-72 sm:inset-0 sm:h-auto" aria-hidden="true">
+        <Scene scene={duskScene()} align="bottom" />
+      </div>
+      <main className="relative z-10 mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 pb-8 sm:justify-center sm:px-12 sm:py-12">
+        <div className="flex h-[46svh] min-h-72 justify-center pt-10 sm:h-auto sm:min-h-0 sm:max-w-md sm:pt-0">
+          <h1>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo-horizontal.svg" alt="Collegian.io" width={802} height={198} className="h-auto w-64 sm:w-96" />
           </h1>
-          <p className="mt-3 text-2xl">Name the school. Climb from Orientation to Valedictorian.</p>
-
-          <div className="mt-4 flex flex-wrap justify-center gap-1.5" role="tablist" aria-label="Game mode">
-            {MODES.map((m) => {
-              const st = statuses.get(m.id);
-              const on = m.id === modeId;
-              const mark = marks[m.id];
-              const off = !st?.available;
-              return (
-                <button
-                  key={m.id}
-                  role="tab"
-                  aria-selected={on}
-                  disabled={off}
-                  onClick={() => selectMode(m.id)}
-                  title={off ? `Needs ${MIN_POOL - (st?.size ?? 0)} more athletes` : m.name}
-                  className={`border-2 border-[#15152a] px-2 py-1 font-pixel text-[9px] ${
-                    on ? "bg-[#15152a] text-[#ffd23f]" : off ? "bg-[#d9d4c7] text-[#8d8a7e]" : "bg-[#f7f3e8] hover:bg-[#ffd23f]"
-                  }`}
-                >
-                  {m.short.toUpperCase()}
-                  {mark === "done" && " ✓"}
-                  {mark === "playing" && " ▶"}
-                  {off && " · SOON"}
-                </button>
-              );
-            })}
-          </div>
-          <p className="mt-3 text-xl leading-tight text-[#6c6a62]">
-            <b className="text-[#15152a]">{mode.name}.</b> {mode.blurb}
-            {!isClassic(mode) && status && ` ${status.size} athletes in the pool.`}
-          </p>
-
-          <div className="mt-4 flex flex-col items-stretch gap-2 sm:flex-row sm:justify-center">
-            {!available ? (
-              <button className="px-btn" disabled>
-                COMING SOON
-              </button>
-            ) : daily?.phase === "finished" ? (
-              <button className="px-btn" onClick={() => setView("play")}>
-                TODAY&apos;S REPORT CARD
-              </button>
-            ) : daily ? (
-              <button className="px-btn" onClick={() => setView("play")}>
-                RESUME #{number}
-              </button>
-            ) : (
-              <button className="px-btn" onClick={startDaily}>
-                PLAY #{number}
-              </button>
-            )}
-            <button className="px-btn px-btn-secondary" disabled={!available} onClick={() => startPractice()}>
-              PRACTICE
-            </button>
-          </div>
-          <div className="mt-4 flex justify-center gap-4 text-xl">
-            <button className="underline" onClick={() => setModal("help")}>
-              How to play
-            </button>
-            <button className="underline" onClick={() => setModal("stats")}>
-              Transcript
-            </button>
-            <button className="underline" onClick={toggleSound}>
-              Sound {settings.sound ? "on" : "off"}
-            </button>
-          </div>
-          {history.length > 0 && (
-            <p className="mt-3 text-xl text-[#6c6a62]">
-              GPA {gpa?.toFixed(2)} · {history.length} game{history.length === 1 ? "" : "s"} · streak {streak}
-            </p>
-          )}
         </div>
-        <p className="border-2 border-[#15152a] bg-[#15152a]/80 px-3 py-1 text-center text-lg text-[#f7f3e8]">
-          15 athletes. 3 per level. 60 seconds each. New puzzles at midnight ET.
-        </p>
+        <div className="-mt-8 flex w-full flex-col gap-4 sm:mt-8 sm:max-w-md">
+          <div className="px-panel w-full px-4 py-5 text-center sm:px-5 sm:py-6">
+            <div className="font-pixel text-[9px] text-[#6c6a62]">DAILY · PUZZLE #{number} · {dateET}</div>
+            <p className="mt-3 text-2xl">Name the school. Climb from Orientation to Valedictorian.</p>
+
+            <div className="mt-4 flex flex-wrap justify-center gap-1.5" role="tablist" aria-label="Game mode">
+              {MODES.map((m) => {
+                const st = statuses.get(m.id);
+                const on = m.id === modeId;
+                const mark = marks[m.id];
+                const off = !st?.available;
+                return (
+                  <button
+                    key={m.id}
+                    role="tab"
+                    aria-selected={on}
+                    disabled={off}
+                    onClick={() => selectMode(m.id)}
+                    title={off ? `Needs ${MIN_POOL - (st?.size ?? 0)} more athletes` : m.name}
+                    className={`border-2 border-[#15152a] px-2 py-1 font-pixel text-[9px] ${
+                      on ? "bg-[#15152a] text-[#ffd23f]" : off ? "bg-[#d9d4c7] text-[#8d8a7e]" : "bg-[#f7f3e8] hover:bg-[#ffd23f]"
+                    }`}
+                  >
+                    {m.short.toUpperCase()}
+                    {mark === "done" && " ✓"}
+                    {mark === "playing" && " ▶"}
+                    {off && " · SOON"}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-3 text-xl leading-tight text-[#6c6a62]">
+              <b className="text-[#15152a]">{mode.name}.</b> {mode.blurb}
+              {!isClassic(mode) && status && ` ${status.size} athletes in the pool.`}
+            </p>
+
+            <div className="mt-4 flex flex-col items-stretch gap-2 sm:flex-row sm:justify-center">
+              {!available ? (
+                <button className="px-btn" disabled>
+                  COMING SOON
+                </button>
+              ) : daily?.phase === "finished" ? (
+                <button className="px-btn" onClick={() => setView("play")}>
+                  TODAY&apos;S REPORT CARD
+                </button>
+              ) : daily ? (
+                <button className="px-btn" onClick={() => setView("play")}>
+                  RESUME #{number}
+                </button>
+              ) : (
+                <button className="px-btn" onClick={startDaily}>
+                  PLAY #{number}
+                </button>
+              )}
+              <button className="px-btn px-btn-secondary" disabled={!available} onClick={() => startPractice()}>
+                PRACTICE
+              </button>
+            </div>
+            <div className="mt-4 flex justify-center gap-4 text-xl">
+              <button className="underline" onClick={() => setModal("help")}>
+                How to play
+              </button>
+              <button className="underline" onClick={() => setModal("stats")}>
+                Transcript
+              </button>
+              <button className="underline" onClick={toggleSound}>
+                Sound {settings.sound ? "on" : "off"}
+              </button>
+            </div>
+            {history.length > 0 && (
+              <p className="mt-3 text-xl text-[#6c6a62]">
+                GPA {gpa?.toFixed(2)} · {history.length} game{history.length === 1 ? "" : "s"} · streak {streak}
+              </p>
+            )}
+          </div>
+          <p className="text-center text-lg text-[#c9bfdc] sm:text-left">
+            15 athletes. 3 per level. 60 seconds each. New puzzles at midnight ET.
+          </p>
+        </div>
       </main>
       {modals}
     </div>

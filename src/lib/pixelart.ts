@@ -494,6 +494,64 @@ function valedictorian(): SceneDef {
   return { id: "valedictorian", px: out, labels: [{ x: 48, y: 11.2, text: "VALEDICTORIAN", f: C.ink, size: 2.8 }] };
 }
 
+/**
+ * The golden-hour palette behind the home screen, the link preview and the
+ * story card. Hard bands, never a smooth gradient: the stepped sky is the
+ * game's signature. Ordered top of the sky to the horizon.
+ */
+export const DUSK = {
+  sky: ["#241c45", "#3d2d6b", "#7b4fa6", "#d9659a", "#ff8a6b", "#ffb15c"],
+  sun: "#ffe08a",
+  sunCore: "#fff1c4",
+  silhouette: "#2a1f45",
+  ground: "#1c1530",
+  lot: "#2a2147",
+};
+
+/** A pixel half-disc sitting on the horizon line. */
+function settingSun(out: Px[], cx: number, horizon: number, r: number, f: string): void {
+  for (let row = 0; row < r; row++) {
+    const dy = row + 0.5;
+    const hw = Math.round(Math.sqrt(r * r - dy * dy));
+    if (hw > 0) out.push(px(cx - hw, horizon - row - 1, hw * 2, 1, f));
+  }
+}
+
+/**
+ * Home screen: the sun going down behind the stadium on game day. Not a stage,
+ * so it never shows during play. The sun and stadium sit right of centre so a
+ * phone (which crops to the middle) and a desktop (text on the left) both
+ * keep them in view.
+ */
+function dusk(): SceneDef {
+  const out: Px[] = [];
+  const rng = mulberry32(11);
+  const horizon = 36;
+  bands(out, DUSK.sky, 0, horizon);
+  for (let i = 0; i < 9; i++) {
+    out.push(px(Math.floor(rng() * SCENE_W), 1 + Math.floor(rng() * 4), 1, 1, C.white, { c: "twinkle", d: rng() * 2 }));
+  }
+  settingSun(out, 44, horizon, 9, DUSK.sun);
+  settingSun(out, 44, horizon, 5, DUSK.sunCore);
+  // Stadium silhouette with its lights just coming on.
+  const sil = DUSK.silhouette;
+  out.push(px(58, 27, 24, 2, sil), px(56, 29, 28, 7, sil), px(54, 31, 2, 5, sil), px(84, 31, 2, 5, sil));
+  for (let x = 58; x < 82; x += 4) out.push(px(x, 31, 2, 1, "#ffcf6b"));
+  for (const lx of [59, 81]) out.push(px(lx, 16, 1, 13, sil), px(lx - 2, 15, 5, 2, DUSK.sun));
+  // A tailgate on the near side of the lot.
+  out.push(px(13, 32, 9, 1, sil), px(12, 33, 11, 1, sil), px(13, 34, 1, 2, sil), px(21, 34, 1, 2, sil));
+  out.push(px(24, 34, 9, 2, sil), px(26, 33, 5, 1, sil));
+  out.push(px(0, horizon, SCENE_W, SCENE_H - horizon, DUSK.ground));
+  for (let x = 6; x < SCENE_W; x += 12) out.push(px(x, 42, 5, 1, DUSK.lot));
+  return { id: "dusk", px: out, labels: [] };
+}
+
+let duskCache: SceneDef | null = null;
+export function duskScene(): SceneDef {
+  if (!duskCache) duskCache = dusk();
+  return duskCache;
+}
+
 let cache: SceneDef[] | null = null;
 
 export function scenes(): SceneDef[] {

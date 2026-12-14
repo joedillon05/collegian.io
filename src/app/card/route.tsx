@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { CARD_HEIGHT, CARD_WIDTH, parseCardQuery, type CardData } from "@/lib/card";
-import { COLORS, SquareGrid, loadOgAssets } from "@/lib/og";
+import { COLORS, DuskSky, SquareGrid, loadOgAssets } from "@/lib/og";
 import { STAGES } from "@/lib/stages";
 import { MODE_BY_ID, isClassic } from "@/lib/modes";
 
@@ -40,31 +40,32 @@ function StoryCard({ data, logo }: { data: CardData; logo: string }) {
       style={{
         width: "100%",
         height: "100%",
+        position: "relative",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
         // Instagram covers roughly the top and bottom 250px with its own UI.
         padding: "230px 70px 250px",
-        background: `linear-gradient(180deg, ${COLORS.night} 0%, #0b0b14 100%)`,
         fontFamily: "Body",
         color: COLORS.bone,
       }}
     >
+      <DuskSky width={CARD_WIDTH} height={CARD_HEIGHT} bandsFrom={900} horizon={1540} sun={{ x: 540, r: 200, step: 12 }} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={logo} width={600} height={148} alt="" />
 
       <div
         style={{
-          marginTop: 56,
+          marginTop: 44,
           width: "100%",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          padding: "44px 40px 48px",
+          padding: "36px 40px 40px",
           background: COLORS.paper,
           color: COLORS.ink,
           border: `8px solid ${COLORS.ink}`,
-          boxShadow: `14px 14px 0 ${COLORS.maize}`,
+          boxShadow: `14px 14px 0 ${COLORS.ink}`,
         }}
       >
         <div style={{ fontFamily: "Pixel", fontSize: 26, color: COLORS.muted }}>{label}</div>
@@ -73,18 +74,18 @@ function StoryCard({ data, logo }: { data: CardData; logo: string }) {
         </div>
         <div style={{ fontSize: 44, marginTop: 14, color: COLORS.muted }}>{stage.caption}</div>
 
-        <div style={{ display: "flex", gap: 20, marginTop: 40, width: "100%" }}>
+        <div style={{ display: "flex", gap: 20, marginTop: 32, width: "100%" }}>
           <Stat label="GRADE" value={data.grade} accent />
           <Stat label="POINTS" value={data.points.toLocaleString("en-US")} />
           <Stat label="CORRECT" value={`${data.correct}/15`} />
         </div>
 
-        <div style={{ display: "flex", marginTop: 44 }}>
-          <SquareGrid squares={data.squares} size={84} gap={14} />
+        <div style={{ display: "flex", marginTop: 36 }}>
+          <SquareGrid squares={data.squares} size={72} gap={12} />
         </div>
 
         {data.streak !== null && (
-          <div style={{ fontFamily: "Pixel", fontSize: 26, marginTop: 36 }}>
+          <div style={{ fontFamily: "Pixel", fontSize: 26, marginTop: 28 }}>
             {`STREAK ${data.streak} ${data.streak === 1 ? "DAY" : "DAYS"}`}
           </div>
         )}
