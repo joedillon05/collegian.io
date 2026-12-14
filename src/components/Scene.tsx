@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { sceneFor, SCENE_W, SCENE_H, type Px } from "@/lib/pixelart";
+import { sceneFor, SCENE_W, SCENE_H, type Px, type SceneDef } from "@/lib/pixelart";
 
 interface Group {
   c?: string;
@@ -19,14 +19,23 @@ function groupPx(px: Px[]): Group[] {
   return groups;
 }
 
-export default function Scene({ stage, className = "" }: { stage: number; className?: string }) {
-  const def = sceneFor(stage);
+interface Props {
+  stage?: number;
+  /** Draw this scene instead of a stage's. */
+  scene?: SceneDef;
+  /** "bottom" keeps the horizon in view when a short box crops the scene. */
+  align?: "center" | "bottom";
+  className?: string;
+}
+
+export default function Scene({ stage = 0, scene, align = "center", className = "" }: Props) {
+  const def = scene ?? sceneFor(stage);
   const groups = useMemo(() => groupPx(def.px), [def]);
   return (
     <svg
       className={`scene ${className}`}
       viewBox={`0 0 ${SCENE_W} ${SCENE_H}`}
-      preserveAspectRatio="xMidYMid slice"
+      preserveAspectRatio={align === "bottom" ? "xMidYMax slice" : "xMidYMid slice"}
       shapeRendering="crispEdges"
       aria-hidden="true"
       focusable="false"

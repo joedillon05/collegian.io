@@ -160,10 +160,10 @@ export default function Results({ state, mode, gpa, streak, onPractice, onHome, 
           )}
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <button className="px-btn" onClick={share}>
-              {copied ? "COPIED!" : "SHARE"}
+              {copied ? "COPIED" : "SHARE"}
             </button>
             <button className="px-btn" onClick={shareCard} disabled={cardState === "working"}>
-              {cardState === "working" ? "DRAWING…" : cardState === "saved" ? "SAVED!" : "STORY CARD"}
+              {cardState === "working" ? "DRAWING…" : cardState === "saved" ? "SAVED" : "STORY CARD"}
             </button>
             <button className="px-btn px-btn-secondary" onClick={onPractice}>
               {isDaily ? "PRACTICE" : "NEW SET"}
@@ -184,10 +184,10 @@ export default function Results({ state, mode, gpa, streak, onPractice, onHome, 
           <ol className="divide-y-2 divide-dashed divide-[#bdb59b]">
             {orderedResults(state).map(({ item, result }, i) => {
               const ok = result?.status === "correct";
-              const mark = ok ? (result.deferred ? "🟨" : "🟩") : "⬛";
+              const mark = ok ? (result.deferred ? "bg-[#ffd23f]" : "bg-[#2dd36f]") : "bg-[#3a3a58]";
               return (
                 <li key={i} className="flex items-center gap-2 py-1.5">
-                  <span aria-hidden="true">{mark}</span>
+                  <span aria-hidden="true" className={`h-4 w-4 shrink-0 border-2 border-[#15152a] ${mark}`} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="truncate font-pixel text-[10px] sm:text-xs">{item.athlete.name}</span>

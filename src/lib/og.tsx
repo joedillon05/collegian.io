@@ -5,6 +5,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Square } from "./card";
+import { DUSK } from "./pixelart";
 
 export const COLORS = {
   ink: "#15152a",
@@ -66,6 +67,65 @@ export function SquareGrid({ squares, size, gap }: { squares: Square[]; size: nu
           ))}
         </div>
       ))}
+    </div>
+  );
+}
+
+/**
+ * The home screen's golden-hour sky for the server-drawn images: a dark top,
+ * hard colour bands down to the horizon, a stepped sun sitting on it and the
+ * lot below. Draw it first, absolutely positioned behind the content.
+ */
+export function DuskSky({
+  width,
+  height,
+  bandsFrom,
+  horizon,
+  sun,
+}: {
+  width: number;
+  height: number;
+  /** y where the coloured bands start; everything above is the night colour. */
+  bandsFrom: number;
+  /** y of the horizon line. */
+  horizon: number;
+  sun: { x: number; r: number; step: number };
+}) {
+  const [night, ...rest] = DUSK.sky;
+  const bandH = (horizon - bandsFrom) / rest.length;
+  const discRows = (r: number, color: string) => {
+    const rows = [];
+    for (let y = 0; y < r; y += sun.step) {
+      const dy = y + sun.step / 2;
+      const hw = Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)) / sun.step) * sun.step;
+      if (hw <= 0) continue;
+      rows.push(
+        <div
+          key={`${color}-${y}`}
+          style={{ position: "absolute", left: sun.x - hw, top: horizon - y - sun.step, width: hw * 2, height: sun.step, background: color }}
+        />,
+      );
+    }
+    return rows;
+  };
+  return (
+    <div style={{ position: "absolute", left: 0, top: 0, width, height, display: "flex", background: night }}>
+      {rest.map((c, i) => (
+        <div
+          key={c}
+          style={{
+            position: "absolute",
+            left: 0,
+            top: Math.round(bandsFrom + i * bandH),
+            width,
+            height: Math.round(bandsFrom + (i + 1) * bandH) - Math.round(bandsFrom + i * bandH),
+            background: c,
+          }}
+        />
+      ))}
+      {discRows(sun.r, DUSK.sun)}
+      {discRows(Math.round(sun.r * 0.56), DUSK.sunCore)}
+      <div style={{ position: "absolute", left: 0, top: horizon, width, height: height - horizon, background: DUSK.ground }} />
     </div>
   );
 }
